@@ -1,0 +1,193 @@
+---
+title: "Pombos_min"
+author: "Catarina Medina"
+format: html
+editor: visual
+---
+
+
+
+```{r}
+
+#o excel
+library(readxl)
+Pombos_min <- read_excel("C:/Users/Utilizador/Downloads/Eco numérica/Eco numérica-2.xlsx")
+View(Pombos_min)
+
+
+```
+
+
+```{r}
+
+#sumário da tabela
+summary(Pombos_min)
+
+
+
+```
+
+
+
+```{r}
+
+Pombos_min$N_pombos<- as.numeric(Pombos_min$N_pombos)
+Pombos_min$`N_pombos/min`<- as.numeric(Pombos_min$`N_pombos/min`)
+
+```
+
+
+
+
+
+
+```{r}
+
+#grafico variável contínua
+
+
+library(ggplot2)
+
+
+ggplot(Pombos_min, aes(x= `N_de arvores/m^2`, y= `N_pombos/min`)) + geom_point(alpha = 0.6, colour = "blue") + geom_smooth(method = "lm", colour = "red", se=FALSE)+
+  labs(
+  title = "Relação entre o número de pombos e a densidade de árvores",
+  x= "Nº de árvores/m²",
+  y="Nº de pombos/min") + theme_minimal() +theme(plot.title = element_text(hjust = 0.5))
+
+
+
+
+
+
+
+```
+
+
+
+
+
+```{r}
+
+#GRAFICO PARA A VARIÁVEL BINÁRIA 
+
+library(ggplot2)
+
+ggplot(Pombos_min, aes(x=Movimento, y= `N_pombos/min`, fill= as.factor(Movimento))) + geom_boxplot(alpha=0.7, width=0.6, fatten=3, linewidth=0.5)+ 
+  labs(
+    title="Distribuição do número de pombos pelo movimento\nna amostragem", 
+    x="Movimento na zona",
+    y="Nº de pombos/min",
+    fill="Movimento")+ scale_fill_brewer(palette="Set2")+theme_minimal()+theme(plot.title = element_text(hjust = 0.5))
+
+
+
+
+
+```
+
+
+
+
+```{r}
+
+#grafico para a variável categórica 
+
+
+library(ggplot2)
+
+
+ggplot(Pombos_min, aes(x= Superfície, y= `N_pombos/min`,fill=Superfície))+ geom_boxplot(alpha=0.6,width = 0.8, fatten=3, linewidth = 0.5 ,outlier.shape= NA) +geom_jitter(width=0.2 , size=1.5 , alpha=0.5 , colour= "red") + 
+  labs( 
+    title="Número de pombos por tipo de superfície", 
+    x="Tipo de superfície", 
+    y="Nº de pombos/min") + scale_fill_brewer(palette="Pastel1")+ theme_minimal()+ theme(plot.title = element_text(hjust = 0.5))
+                                                                                                                   
+
+
+
+
+```
+
+
+
+```{r}
+
+#gráfico para percebera distribuição geral dos dados 
+
+
+library(ggplot2)
+
+ggplot(Pombos_min, aes(x=`N_pombos/min`)) + geom_histogram(binwidth = 1, fill="forestgreen", colour = "white", alpha=0.8) + 
+  labs(
+    title="Distribuição da Variável Resposta (Nº de pombos/min)", 
+    x="Nº de pombos/min",
+    y= "Frequência") + theme(plot.title = element_text(hjust = 0.5))
+
+
+
+
+```
+
+
+
+Analise dos dados
+
+```{r}
+
+#1. Preparar variáveis
+
+dados_limpos <- na.omit(Pombos_min[, c("N_pombos/min", "N_de arvores/m^2", "Movimento", "Superfície")])
+dados_limpos$Movimento<- as.factor(dados_limpos$Movimento)
+dados_limpos$Superfície<- as.factor(dados_limpos$Superfície)
+
+#2. Testar modelo de Poisson e ver se há sobredispersão
+mod_poisson <- glm(`N_pombos/min` ~ `N_de arvores/m^2` + Movimento + Superfície,
+                   family=poisson(link= "log"),
+                   data= dados_limpos)
+
+
+
+```
+
+
+
+
+```{r}
+
+#Razão de dispersão 
+mod_poisson$deviance / mod_poisson$df.residual
+
+#Binominal negativo 
+
+library(MASS)
+mod_nb <- glm.nb(`N_pombos/min`~ `N_de arvores/m^2` + Movimento + Superfície, 
+                 data= dados_limpos)
+
+summary(mod_nb)
+
+
+
+
+
+```
+
+
+```{r}
+
+#Comparar os tipos de superfície entre si 
+library(emmeans)
+emmeans(mod_nb, pairwise ~ Superfície, type= "response")
+
+#4 gráficos
+par(mfrow= c(2,2))
+plot(mod_nb)
+
+
+
+
+```
+
+
+
+
